@@ -44,6 +44,7 @@ import { hookOptionsOf, oneTakeHookSettings, withOpening, type HookSettings } fr
 import { withLineImages } from '../utils/lineImages'
 import { DEFAULT_SPEAKER_ICON, withSpeakers } from '../utils/speakers'
 import { withScene } from '../utils/sceneLabel'
+import { questionCardPlanOf, withQuestion } from '../utils/questionCard'
 import { isPhoneVoice } from '../utils/voiceEffects'
 import { cardClipsOf, withCardClips, type CardClip } from '../utils/cardClips'
 import { cardAudioOf, cardCueInput, cardSpansOf, cardsInOrder, isCardClip, spookyCardClipsOf } from '../utils/insertCard'
@@ -665,12 +666,20 @@ export default function FinalizePage() {
   )
   const speakerInputs = combined?.cueInputs
   // 冒頭カード: with one, the 状況のラベル isn't shown.
-  const { plan: openingCard, ready: openingCardReady } = useOpeningCard(script, settings.openingStyle)
-  const scene = script?.opening?.text.trim() ? undefined : script?.scene
-  const phrase = script?.opening?.phrase?.trim() || undefined
+  // 質問カード: with one, neither the 冒頭カード nor the 状況のラベル is shown.
+  const questionText = script?.question?.text
+  const questionTranslation = script?.question?.translation
+  const scriptId = script?.id
+  const question = useMemo(
+    () => (scriptId && questionText ? questionCardPlanOf({ text: questionText, translation: questionTranslation }, scriptId) : null),
+    [scriptId, questionText, questionTranslation],
+  )
+  const { plan: openingCard, ready: openingCardReady } = useOpeningCard(question && script ? { id: script.id } : script, settings.openingStyle)
+  const scene = question || script?.opening?.text.trim() ? undefined : script?.scene
+  const phrase = question ? undefined : script?.opening?.phrase?.trim() || undefined
   const hookFor = useCallback(
     (cues: SubtitleCue[], position: SubtitlePosition) => withPhrase(withOpeningCard(withLineImages(
-      withScene(
+      withQuestion(withScene(
         // The speakers first: the opening keeps clear of their taller, bubbled cues.
         withOpening(
           withSpeakers(hookOptionsOf(oneTake ? oneTakeHookSettings(hookSettings) : hookSettings), cues, speakerInputs ?? []),
@@ -680,10 +689,10 @@ export default function FinalizePage() {
         ),
         cues,
         scene,
-      ),
+      ), question),
       { ...lineImages, cues },
     ), openingCard ?? null), phrase),
-    [hookSettings, oneTake, cinemaLook, lineImages, speakerInputs, scene, openingCard, phrase],
+    [hookSettings, oneTake, cinemaLook, lineImages, speakerInputs, scene, question, openingCard, phrase],
   )
   const hook = useMemo(() => hookFor(subtitleCues, subtitlePosition), [hookFor, subtitleCues, subtitlePosition])
   // The subtitles the subtitle step will open with, known as soon as the
@@ -739,9 +748,9 @@ export default function FinalizePage() {
       if (!coverInBurn || !combinedBlob || !script) return undefined
       const words = coverWordsOf(script.shots.map(s => s.text), cues.map(c => c.ja), Boolean(script.lineImages?.length), script.cover)
       const sticker = coverStickerSpot(stickerPlacement, movedCoverSticker)
-      const key = JSON.stringify([blobId(combinedBlob), words, coverTextPosition, sticker, coverLook])
+      const key = JSON.stringify([blobId(combinedBlob), words, coverTextPosition, sticker, coverLook, question])
       if (burnCoverRef.current?.key !== key) {
-        const png = makeCover(combinedBlob, words, coverTextPosition, sticker, coverLook).catch(err => {
+        const png = makeCover(combinedBlob, words, coverTextPosition, sticker, coverLook, question).catch(err => {
           console.warn('[FinalizePage] could not make the cover for the burn:', err)
           return null
         })
@@ -750,7 +759,7 @@ export default function FinalizePage() {
       const image = await burnCoverRef.current.png
       return image ? { image, count: burnCoverCount } : undefined
     },
-    [coverInBurn, combinedBlob, script, stickerPlacement, movedCoverSticker, coverTextPosition, burnCoverCount, coverLook],
+    [coverInBurn, combinedBlob, script, stickerPlacement, movedCoverSticker, coverTextPosition, burnCoverCount, coverLook, question],
   )
 
   // It starts sooner when the Japanese came with the script: while the 結合
@@ -940,7 +949,7 @@ export default function FinalizePage() {
   // Once per 結合 and film look; the maker's own cover, when it comes, takes its place.
   useEffect(() => {
     if (step !== 'export' || !combinedBlob || !script || !madeCoverWanted) return
-    const madeFrom = JSON.stringify([blobId(combinedBlob), coverLook])
+    const madeFrom = JSON.stringify([blobId(combinedBlob), coverLook, question])
     if (madeCover.png || coverOpen || autoCoverForRef.current === madeFrom) return
     autoCoverForRef.current = madeFrom
     setAutoCover('making')
@@ -950,6 +959,7 @@ export default function FinalizePage() {
       settings.coverTextPosition,
       coverStickerSpot(stickerPlacement, settings.coverStickerSpot),
       coverLook,
+      question,
     ).then(
       png => {
         if (autoCoverForRef.current !== madeFrom) return
@@ -1349,6 +1359,7 @@ export default function FinalizePage() {
                 lineImages={lineImages}
                 cinemaLook={cinemaLook}
                 scene={scene}
+                question={question}
                 translationOnly={script?.translationOnly}
                 // Saved to the script, so leaving the step and coming back keeps the pick.
                 onCinemaLookChange={look => script && updateScript(script.id, { look: look ?? 'none' })}
@@ -1591,6 +1602,7 @@ export default function FinalizePage() {
                   initialStickerSpot={settings.coverStickerSpot}
                   onStickerSpotChange={coverStickerSpot => updateSettings({ coverStickerSpot })}
                   look={coverLook}
+                  question={question}
                   onCoverDrawing={() => setMadeCover(c => (c.drawing ? c : { ...c, drawing: true }))}
                   onCoverDrawn={png => setMadeCover(c => ({ png: png ?? c.png, drawing: false }))}
                   saveAll={{

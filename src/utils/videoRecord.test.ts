@@ -182,3 +182,12 @@ describe('cards and 心の声 in the record', () => {
     expect(record.effects).not.toHaveProperty('thought')
   })
 })
+
+describe('the 質問カード in the record', () => {
+  it('says the video had one, and nothing when it had none', () => {
+    const record = build({ burn: { ...BURN, hook: { ...HOOK, question: { text: 'why?', jaFirst: false, seed: 1 } } } })
+    expect(record.effects.question).toBe(true)
+    expect(parseVideoRecord(record)).toEqual(record)
+    expect(build({ burn: BURN }).effects).not.toHaveProperty('question')
+  })
+})

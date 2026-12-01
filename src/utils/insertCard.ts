@@ -366,10 +366,11 @@ export function cardCueInput(duration: number): ShotCueInput {
  * Nothing is filmed for a card. The first shot carries the 冒頭カード's
  * sentence (`openingBefore`), whose voice the camera records ahead.
  */
-export function camShotsOf(script: Pick<Script, 'cards' | 'oneTake' | 'shots' | 'opening'>, shots: Shot[] = script.shots): (Shot & { cardAfter?: string; openingBefore?: string })[] {
+export function camShotsOf(script: Pick<Script, 'cards' | 'oneTake' | 'shots' | 'opening'> & Partial<Pick<Script, 'question'>>, shots: Shot[] = script.shots): (Shot & { cardAfter?: string; openingBefore?: string })[] {
   const cards = cardsInOrder(script)
   // 冒頭カード: its sentence on the first line, for its voice to be recorded ahead.
-  const opening = script.opening?.text.trim()
+  // With a 質問カード there is no 冒頭カード, so no voice to record for it.
+  const opening = script.question?.text.trim() ? undefined : script.opening?.text.trim()
   const firstId = script.shots[0]?.id
   return shots.map(shot => {
     const card = cards.find(c => c.card.afterShotId === shot.id)

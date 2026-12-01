@@ -5,6 +5,7 @@ import { dieCutSticker } from './stickerCanvas'
 import { drawCinemaLook } from './drawCinemaLook'
 import type { CinemaLook } from '../../shared/cinemaLook'
 import type { CoverText } from '../../shared/inbox'
+import { QUESTION_CARD_Y, drawQuestionCard, layoutQuestionCard, type QuestionCardPlan } from './questionCard'
 
 /**
  * A cover image for the profile grid: a frame of the video with the
@@ -233,7 +234,10 @@ export function coverFitRect(
   return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h }
 }
 
-/** Draw `source` filling the cover (cropping what overflows), then the sticker and the words. */
+/**
+ * Draw `source` filling the cover (cropping what overflows), then the
+ * sticker, the 質問カード up top as the video has it (`question`), and the words.
+ */
 export function drawCover(
   ctx: CanvasRenderingContext2D,
   source: CanvasImageSource,
@@ -243,6 +247,7 @@ export function drawCover(
   position = COVER_TEXT_POSITION_DEFAULT,
   sticker: PlacedSticker = coverStickerSpot('right', null),
   look: CoverLook | null = null,
+  question: QuestionCardPlan | null = null,
 ): void {
   ctx.clearRect(0, 0, COVER_WIDTH, COVER_HEIGHT)
   ctx.fillStyle = '#000'
@@ -275,6 +280,13 @@ export function drawCover(
   }
   // Over the band, under the words.
   if (words.sticker.trim()) drawSticker(ctx, words.sticker.trim(), sticker)
+  // Up top, inside the grid window, clear of the words below the face.
+  if (question) {
+    ctx.save()
+    ctx.translate(0, QUESTION_CARD_Y)
+    drawQuestionCard(ctx, layoutQuestionCard(question, measure))
+    ctx.restore()
+  }
 
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'

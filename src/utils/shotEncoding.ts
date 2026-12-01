@@ -93,7 +93,8 @@ export function burnRequest(clip: ShotClip, cues: StyledCue[], look: SubtitleLoo
   const extras = hasFirstShotExtras(look.hook, look.firstShotDuration)
   const fairies = look.fairies ?? []
   const midZoom = look.midZoom ?? []
-  if (!cover && translated.length === 0 && !extras && fairies.length === 0 && midZoom.length === 0) return normalizeRequest(clip)
+  const question = look.hook.question
+  if (!cover && !question && translated.length === 0 && !extras && fairies.length === 0 && midZoom.length === 0) return normalizeRequest(clip)
   const hasNormalCue = translated.some(c => c.variant === 'normal')
   const hasHookCue = translated.some(c => c.variant === 'hook')
   const images = (look.hook.lineImages ?? []).filter(i => translated.some(c => c.id === i.cueId))
@@ -119,6 +120,8 @@ export function burnRequest(clip: ShotClip, cues: StyledCue[], look: SubtitleLoo
     ...(scene ? ['scene-v1', scene] : []),
     // Only a 心の声 shot: its subtitle goes in a cloud.
     ...((look.hook.thoughts ?? []).some(id => translated.some(c => c.id === id)) ? ['thought-v1'] : []),
+    // The 質問カード, on every shot; it pops in on the first.
+    ...(question ? ['question-v1', question, look.firstShotDuration !== null] : []),
     ...(speakers.length > 0 ? ['speaker-v1', speakers.map(s => [s.cueId, s.icon, ...(s.phone ? ['phone'] : []), ...(s.name ? [s.name] : [])])] : []),
   ])
   const opening = openingPlan(look.hook, look.firstShotDuration)
@@ -342,7 +345,7 @@ export async function burnSubtitlesByShot(
   const plan = fairyPlanOf(clips, cues, hook, position)
   const zoomPlan = midZoomPlanOf(clips, cues, hook)
   const hookSpan = firstShotDurationOf(clips, hookEnd)
-  if (!cover && !hook.openingCard && !cues.some(c => c.ja !== null) && !hasFirstShotExtras(hook, hookSpan) && plan.length === 0 && zoomPlan.length === 0) {
+  if (!cover && !hook.openingCard && !hook.question && !cues.some(c => c.ja !== null) && !hasFirstShotExtras(hook, hookSpan) && plan.length === 0 && zoomPlan.length === 0) {
     return { blob: combinedBlob, cover: false }
   }
   if (clips.length > 0 && (await canUseWebCodecs())) {

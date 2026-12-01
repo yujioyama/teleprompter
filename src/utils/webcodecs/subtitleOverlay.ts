@@ -6,6 +6,7 @@ import type { StickerPath } from '../stickerMotion'
 import { drawSparkles, type Sparkle } from '../sparkles'
 import { drawOpening, drawZoomed } from './pictureEffects'
 import { openingActive, type OpeningLook } from '../openingLook'
+import { questionPop } from '../questionCard'
 
 export interface SubtitleOverlay {
   start: number
@@ -13,6 +14,11 @@ export interface SubtitleOverlay {
   image: Blob
   /** Top edge of the image in the output frame (unused for a sprite). */
   y: number
+  /**
+   * The 質問カード's pop: from its start it grows out of (x, y), in the
+   * image's own px, and fades in (see questionPop). Absent for none.
+   */
+  pop?: { x: number; y: number; duration: number }
   /**
    * A sticker sprite, travelling or still, or a fairy: `image` is its upright
    * sprite, drawn centered on path(t) with its pose's turn and size, over
@@ -75,7 +81,7 @@ export async function createOverlayProcess(
 ): Promise<OverlayProcess> {
   const bitmaps = await Promise.all(overlays.map(o => createImageBitmap(o.image)))
   const shadows = await Promise.all(overlays.map(o => (o.sprite ? createImageBitmap(o.sprite.shadow) : null)))
-  const cues = overlays.map((o, i) => ({ start: o.start, end: o.end, y: o.y, bitmap: bitmaps[i], shadow: shadows[i], sprite: o.sprite }))
+  const cues = overlays.map((o, i) => ({ start: o.start, end: o.end, y: o.y, bitmap: bitmaps[i], shadow: shadows[i], sprite: o.sprite, pop: o.pop }))
   let canvas: OffscreenCanvas | null = null
   let ctx: OffscreenCanvasRenderingContext2D | null = null
 
@@ -113,6 +119,17 @@ export async function createOverlayProcess(
           drawTurned(ctx!, cue.shadow, x, y + STICKER_SHADOW.offsetY * size, pose.rotation, scale)
           drawTurned(ctx!, cue.bitmap, x, y, pose.rotation, scale)
           ctx!.globalAlpha = 1
+        } else if (cue.pop && t - cue.start < cue.pop.duration) {
+          const { scale, opacity } = questionPop(t - cue.start)
+          const left = Math.round((width - cue.bitmap.width) / 2)
+          const x = left + cue.pop.x
+          const y = cue.y + cue.pop.y
+          ctx!.save()
+          ctx!.globalAlpha = opacity
+          ctx!.translate(x, y)
+          ctx!.scale(scale, scale)
+          ctx!.drawImage(cue.bitmap, left - x, cue.y - y)
+          ctx!.restore()
         } else {
           ctx!.drawImage(cue.bitmap, Math.round((width - cue.bitmap.width) / 2), cue.y)
         }

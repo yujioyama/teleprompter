@@ -12,6 +12,7 @@ import {
   type CoverStickerSpot,
   type CoverWords,
 } from '../utils/coverImage'
+import type { QuestionCardPlan } from '../utils/questionCard'
 import { shareOrDownload } from '../utils/shareOrDownload'
 import { openVideoStills, type VideoStills } from '../utils/videoStills'
 import type { StickerPlacement } from '../utils/subtitleSticker'
@@ -38,6 +39,8 @@ interface Props {
   onStickerSpotChange: (spot: CoverStickerSpot | null) => void
   /** The video's film look, for the picture; null = as shot. */
   look?: CoverLook | null
+  /** 質問カード, up top as in the video; null = none. */
+  question?: QuestionCardPlan | null
   /**
    * A button above the cover-only save that saves the cover along with
    * other things in one tap. It gets the cover still being encoded, so the
@@ -77,6 +80,7 @@ export default function CoverMaker({
   initialStickerSpot,
   onStickerSpotChange,
   look = null,
+  question = null,
   onCoverDrawing,
   onCoverDrawn,
   saveAll,
@@ -106,7 +110,7 @@ export default function CoverMaker({
     const frame = stillsRef.current?.canvas
     const ctx = canvasRef.current?.getContext('2d')
     if (!frame || !ctx) return
-    drawCover(ctx, frame, frame.width, frame.height, words, position, sticker, look)
+    drawCover(ctx, frame, frame.width, frame.height, words, position, sticker, look, question)
   }
   // A frame decoded after a later render draws with that render's words.
   const redrawRef = useRef(redraw)
@@ -119,7 +123,7 @@ export default function CoverMaker({
   useEffect(() => {
     if (ready) redraw()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [words, position, movedSticker, look, ready])
+  }, [words, position, movedSticker, look, question, ready])
 
   // Tell the page the cover changed, and send it once it settles.
   useEffect(() => {
@@ -129,7 +133,7 @@ export default function CoverMaker({
     const timer = setTimeout(() => sendCover(canvasRef.current), COVER_SETTLE_MS)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [words, position, movedSticker, look, ready, frameDrawn])
+  }, [words, position, movedSticker, look, question, ready, frameDrawn])
 
   // Closing the maker sends a change still waiting to settle. The canvas is
   // taken now: its ref is cleared before this cleanup runs.

@@ -65,6 +65,8 @@ export const videoRecordSchema = z.object({
     cards: z.array(z.object({ afterLine: z.number().int().positive(), text: z.string().max(100) })).max(20).optional(),
     /** 心の声: the lines (from 1) thought rather than said; absent = none, or before them. */
     thought: z.array(z.number().int().positive()).max(300).optional(),
+    /** 質問カード: a comment card stayed up top the whole video (English free talk); absent = none, or before it. */
+    question: z.boolean().optional(),
   }),
 })
 

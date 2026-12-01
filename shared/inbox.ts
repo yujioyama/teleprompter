@@ -71,6 +71,11 @@ export interface InboxItem {
    * isn't shown. Absent for none.
    */
   opening?: InboxOpening
+  /**
+   * 質問カード: a viewer-style comment, up top for the whole video, that the
+   * free talk answers. With one, `opening` and `scene` aren't shown. Absent for none.
+   */
+  question?: InboxQuestion
   /** The words for the cover, in place of the script's `*…*` and `{…}` (a conversation has none); absent for those. */
   cover?: CoverText
   /**
@@ -127,6 +132,25 @@ export function openingToKeep(opening: InboxOpening | undefined | null): InboxOp
   const ja = opening?.ja?.trim()
   const phrase = opening?.phrase?.trim()
   return { text, ...(ja ? { ja } : {}), ...(phrase ? { phrase } : {}) }
+}
+
+/** The 質問カード Claude sent (see InboxItem.question). */
+export interface InboxQuestion {
+  /** The comment as written: English or Japanese. */
+  text: string
+  /** Its translation (Japanese for an English comment, English for a Japanese one), small under the card; absent for none. */
+  translation?: string
+}
+
+export const QUESTION_TEXT_MAX_LENGTH = 150
+export const QUESTION_TRANSLATION_MAX_LENGTH = 150
+
+/** The question as kept: empty parts left out. Null without text. */
+export function questionToKeep(question: InboxQuestion | undefined | null): InboxQuestion | null {
+  const text = question?.text?.trim()
+  if (!text) return null
+  const translation = question?.translation?.trim()
+  return { text, ...(translation ? { translation } : {}) }
 }
 
 /** A 挿入カード Claude sent (see InboxItem.cards). */

@@ -1,4 +1,4 @@
-import { openingToKeep, type CoverText, type HeardCastMember, type InboxCard, type InboxImage, type InboxItem, type InboxOpening, type VideoType } from '../shared/inbox.js'
+import { openingToKeep, questionToKeep, type CoverText, type HeardCastMember, type InboxCard, type InboxImage, type InboxItem, type InboxOpening, type InboxQuestion, type VideoType } from '../shared/inbox.js'
 import { redisFromEnv, type RedisLike } from './redis.js'
 
 const PREFIX = 'inbox:'
@@ -10,7 +10,7 @@ export interface InboxStore {
    * Waiting items with the same title are older versions of this script
    * (Claude resent it after a fix), so they are replaced: `replaced` counts them.
    */
-  add(input: { title: string; body: string; caption: string; japanese?: string[]; videoType?: VideoType; images?: InboxImage[]; heard?: number[]; heardIcon?: string; heardVoice?: string; heardName?: string; heardCast?: HeardCastMember[]; scene?: string; translationOnly?: boolean; opening?: InboxOpening; cover?: CoverText; cards?: InboxCard[]; thought?: number[] }): Promise<{ item: InboxItem; replaced: number }>
+  add(input: { title: string; body: string; caption: string; japanese?: string[]; videoType?: VideoType; images?: InboxImage[]; heard?: number[]; heardIcon?: string; heardVoice?: string; heardName?: string; heardCast?: HeardCastMember[]; scene?: string; translationOnly?: boolean; opening?: InboxOpening; question?: InboxQuestion; cover?: CoverText; cards?: InboxCard[]; thought?: number[] }): Promise<{ item: InboxItem; replaced: number }>
   /** Newest first. */
   list(): Promise<InboxItem[]>
   /** Succeeds when the item is already gone. */
@@ -40,9 +40,10 @@ export function createInboxStore(
   }
 
   return {
-    async add({ title, body, caption, japanese, videoType, images, heard, heardIcon, heardVoice, heardName, heardCast, scene, translationOnly, opening, cover, cards, thought }) {
+    async add({ title, body, caption, japanese, videoType, images, heard, heardIcon, heardVoice, heardName, heardCast, scene, translationOnly, opening, question, cover, cards, thought }) {
       const stale = (await list()).filter(old => old.title === title)
       const kept = openingToKeep(opening)
+      const asked = questionToKeep(question)
       const item: InboxItem = {
         id: newId(),
         title,
@@ -59,6 +60,7 @@ export function createInboxStore(
         ...(scene ? { scene } : {}),
         ...(translationOnly ? { translationOnly: true } : {}),
         ...(kept ? { opening: kept } : {}),
+        ...(asked ? { question: asked } : {}),
         ...(cover && (cover.en || cover.ja) ? { cover } : {}),
         ...(cards?.length ? { cards } : {}),
         ...(thought?.length ? { thought } : {}),

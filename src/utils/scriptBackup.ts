@@ -54,6 +54,12 @@ function isOpening(value: unknown): boolean {
   return typeof opening.text === 'string' && isOptional(opening.ja, 'string')
 }
 
+function isQuestion(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  const question = value as Record<string, unknown>
+  return typeof question.text === 'string' && isOptional(question.translation, 'string')
+}
+
 function isScript(value: unknown): value is Script {
   if (typeof value !== 'object' || value === null) return false
   const script = value as Record<string, unknown>
@@ -65,6 +71,7 @@ function isScript(value: unknown): value is Script {
     isOptional(script.caption, 'string') &&
     isOptional(script.scene, 'string') &&
     (script.opening === undefined || isOpening(script.opening)) &&
+    (script.question === undefined || isQuestion(script.question)) &&
     (script.cards === undefined || (Array.isArray(script.cards) && script.cards.every(isCard))) &&
     Array.isArray(script.shots) &&
     script.shots.every(isShot)

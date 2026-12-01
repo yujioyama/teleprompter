@@ -108,6 +108,17 @@ describe('burnRequest', () => {
     expect(burnRequest(shot, [{ ...cue, ja: null }], look(50)).key).toBe(normalizeRequest(shot).key)
   })
 
+  it('burns the 質問カード on every shot, even one with no subtitle, and keys on it', () => {
+    const question = { text: 'why tho', jaFirst: false, seed: 1 }
+    const asked = (firstShotDuration: number | null, q = question): SubtitleLook => ({ ...look(50), hook: { ...look(50).hook, question: q }, firstShotDuration })
+    expect(burnRequest(shot, [], asked(null)).key).not.toBe(normalizeRequest(shot).key)
+    const later = burnRequest(shot, [cue], asked(null)).key
+    expect(later).not.toBe(burnRequest(shot, [cue], look(50)).key)
+    // It pops in on the first shot only.
+    expect(burnRequest(shot, [cue], asked(2)).key).not.toBe(later)
+    expect(burnRequest(shot, [cue], asked(null, { ...question, text: 'why?' })).key).not.toBe(later)
+  })
+
   it('changes key with the text or the position, and keeps it otherwise', () => {
     const base = burnRequest(shot, [cue], look(50)).key
     expect(burnRequest(shot, [{ ...cue }], look(50)).key).toBe(base)
