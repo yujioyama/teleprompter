@@ -32,6 +32,7 @@ import type { FairyAppearance } from './fairyPlan'
 import type { MidZoomSegment } from './midZoom'
 import { CREDIT_FONT, CREDIT_FONT_PX, LINE_IMAGE_RADIUS, LINE_IMAGE_SLOT, layoutLineImage, wrapCredit, type CueImage } from './lineImages'
 import { openingFilterStages, type OpeningLook } from './openingLook'
+import { QUESTION_CARD_Y, QUESTION_POP_SECONDS, displayedCue, drawQuestionCard, layoutQuestionCard, type QuestionCardPlan } from './questionCard'
 import {
   CLOUD_BORDER,
   CLOUD_FILL,
@@ -153,6 +154,8 @@ export interface SubtitleLook {
   fairies?: FairyAppearance[]
   /** The peaks' and the punchline's zoom, in this video's own timeline; default none. */
   midZoom?: MidZoomSegment[]
+  /** This video's length: the 質問カード stays up all of it. Default: to the last cue's end. */
+  clipDuration?: number
 }
 
 /** Where a cue is centered (see subtitlePositionOf). */
@@ -460,6 +463,14 @@ export async function renderSceneImage(text: string): Promise<{ image: Blob; hei
   return { image: await toPng(canvas), height: SCENE_IMAGE_HEIGHT }
 }
 
+/** The 質問カード on a transparent PNG as wide as the video, to go at QUESTION_CARD_Y. */
+export async function renderQuestionImage(plan: QuestionCardPlan): Promise<{ image: Blob; tip: { x: number; y: number } }> {
+  const layout = layoutQuestionCard(plan, canvasMeasure())
+  const { canvas, ctx } = overlayCanvas(layout.height)
+  drawQuestionCard(ctx, layout)
+  return { image: await toPng(canvas), tip: layout.tip }
+}
+
 /**
  * Render a line's image with its credit under it, rounded, on a transparent
  * PNG as wide as the video and only as tall as the two: every overlay is
@@ -513,6 +524,14 @@ export async function renderSubtitleOverlays(
   { still = false }: { still?: boolean } = {},
 ): Promise<SubtitleOverlay[]> {
   const overlays: SubtitleOverlay[] = []
+  const question = look.hook.question
+  if (question) {
+    // Under everything else, from the first frame to the last; it pops in only where the video starts.
+    const { image, tip } = await renderQuestionImage(question)
+    const end = look.clipDuration ?? Math.max(0, ...cues.map(c => c.start + cueDuration(c)))
+    const pop = look.firstShotDuration !== null ? { ...tip, duration: QUESTION_POP_SECONDS } : undefined
+    overlays.push({ start: 0, end, image, y: QUESTION_CARD_Y, ...(pop ? { pop } : {}) })
+  }
   for (const cue of cues) {
     const lineImage = cue.ja === null ? undefined : look.hook.lineImages?.find(i => i.cueId === cue.id)
     if (!lineImage) continue
@@ -522,7 +541,8 @@ export async function renderSubtitleOverlays(
   for (const cue of cues) {
     if (cue.ja === null) continue
     // A hook cue's emoji became the sticker; in a normal cue it has no place.
-    const { image, height } = await renderCueImage({ ...cue, en: stripStickers(cue.en) }, speakerOf(look.hook, cue.id), onPhone(look.hook, cue.id), speakerNameOf(look.hook, cue.id), isThought(look.hook, cue.id), speakerOf(look.hook, cue.id) ? undefined : look.hook.phrase)
+    const shown = displayedCue(cue, look.hook)
+    const { image, height } = await renderCueImage({ ...shown, en: stripStickers(shown.en) }, speakerOf(look.hook, cue.id), onPhone(look.hook, cue.id), speakerNameOf(look.hook, cue.id), isThought(look.hook, cue.id), speakerOf(look.hook, cue.id) ? undefined : look.hook.phrase)
     const position = safeSubtitlePosition(cuePosition(cue, look), height)
     const y = subtitleY(position, SUBTITLE_VIDEO_HEIGHT, height)
     overlays.push({ start: cue.start, end: cue.start + cueDuration(cue), image, y })
@@ -589,12 +609,17 @@ export async function burnSubtitles(
   const translated = styleCues(cues, look.firstShotDuration, look.hook.style).filter(c => c.ja !== null)
   const fairies = look.fairies ?? []
   const midZoom = look.midZoom ?? []
-  if (translated.length === 0 && !hasFirstShotExtras(look.hook, look.firstShotDuration) && fairies.length === 0 && midZoom.length === 0) {
+  if (translated.length === 0 && !look.hook.question && !hasFirstShotExtras(look.hook, look.firstShotDuration) && fairies.length === 0 && midZoom.length === 0) {
     // Nothing to burn in — return the video unchanged.
     return videoBlob
   }
   const plan = punchInPlan(look.hook, look.firstShotDuration)
   const opening = openingPlan(look.hook, look.firstShotDuration)
+  // The 質問カード stays up to the very end, past the last subtitle.
+  if (look.hook.question && look.clipDuration === undefined) {
+    const length = await containerDuration(videoBlob)
+    if (length > 0) look = { ...look, clipDuration: length }
+  }
 
   if (await canUseWebCodecs()) {
     const overlays = await renderSubtitleOverlays(translated, look)
@@ -633,7 +658,7 @@ export async function burnShotSubtitles(
 ): Promise<Blob> {
   throwIfCancelled(signal)
   if (!(await canUseWebCodecs())) throw new Error('WebCodecs unavailable for per-shot burn-in')
-  const overlays = await renderSubtitleOverlays(cues, look)
+  const overlays = await renderSubtitleOverlays(cues, { ...look, clipDuration: end - start })
   return normalizeShotWebCodecs(blob, start, end, onProgress, overlays, signal, {
     punchIn: punchInPlan(look.hook, look.firstShotDuration),
     midZoom: look.midZoom ?? [],

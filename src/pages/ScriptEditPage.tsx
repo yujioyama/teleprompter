@@ -13,10 +13,10 @@ import { useLineImages } from '../hooks/useLineImages'
 import LineImageEditor from '../components/LineImageEditor'
 import { heardPeopleOfInbox, heardPeopleOfShots, SPEAKER_NAME_MAX_LENGTH, withHeardPeople, type HeardPerson } from '../utils/speakerNames'
 import { SCENE_MAX_LENGTH } from '../utils/sceneLabel'
-import { LineImage, Shot, type CardAudio, type Script, type ScriptCard, type ScriptOpening, type VideoType } from '../types'
+import { LineImage, Shot, type CardAudio, type Script, type ScriptCard, type ScriptOpening, type ScriptQuestion, type VideoType } from '../types'
 import InsertCardEditor, { type EditorCard } from '../components/InsertCardEditor'
 import { DEFAULT_CARD_TEXT, cardAudioOf } from '../utils/insertCard'
-import { DEFAULT_CARD_BACKGROUND, OPENING_JA_MAX_LENGTH, OPENING_PHRASE_MAX_LENGTH, OPENING_TEXT_MAX_LENGTH, isCardBackgroundName, openingToKeep } from '../../shared/inbox'
+import { DEFAULT_CARD_BACKGROUND, OPENING_JA_MAX_LENGTH, OPENING_PHRASE_MAX_LENGTH, OPENING_TEXT_MAX_LENGTH, QUESTION_TEXT_MAX_LENGTH, QUESTION_TRANSLATION_MAX_LENGTH, isCardBackgroundName, openingToKeep, questionToKeep } from '../../shared/inbox'
 import { getCardVoice } from '../utils/cardVoiceStore'
 import { DEFAULT_SPEAKER_ICON } from '../utils/speakers'
 import styles from './ScriptEditPage.module.css'
@@ -175,6 +175,9 @@ export default function ScriptEditPage() {
   const [openingText, setOpeningText] = useState<string>(() => (existingScript ? existingScript.opening?.text : inboxItem?.opening?.text) ?? '')
   const [openingJa, setOpeningJa] = useState<string>(() => (existingScript ? existingScript.opening?.ja : inboxItem?.opening?.ja) ?? '')
   const [openingPhrase, setOpeningPhrase] = useState<string>(() => (existingScript ? existingScript.opening?.phrase : inboxItem?.opening?.phrase) ?? '')
+  // 質問カード: the comment the free talk answers, and its translation.
+  const [questionText, setQuestionText] = useState<string>(() => (existingScript ? existingScript.question?.text : inboxItem?.question?.text) ?? '')
+  const [questionTranslation, setQuestionTranslation] = useState<string>(() => (existingScript ? existingScript.question?.translation : inboxItem?.question?.translation) ?? '')
   // 自分 / 相手 / 心の声 picked here for a line (by its words), over what the script or Claude said.
   const [roleOverrides, setRoleOverrides] = useState<Map<string, LineRole>>(() => new Map())
   // 挿入カード between lines, and what they do to the sound.
@@ -257,7 +260,7 @@ export default function ScriptEditPage() {
 
     if (existingScript) {
       const shots = withHeardPeople(withRoles(reconcileShots(existingScript.shots, preview, generateId)), people)
-      updateScript(existingScript.id, { title: title.trim(), shots, caption: caption.trim(), oneTake, videoType: videoType ?? undefined, lineImages, scene: scene.trim(), opening: openingToSave(), cards: scriptCardsOf(shots), cardAudio: cardAudioToSave() })
+      updateScript(existingScript.id, { title: title.trim(), shots, caption: caption.trim(), oneTake, videoType: videoType ?? undefined, lineImages, scene: scene.trim(), opening: openingToSave(), question: questionToSave(), cards: scriptCardsOf(shots), cardAudio: cardAudioToSave() })
       navigate(`/scripts/${existingScript.id}/shots`)
     } else {
       const heard = oneTake ? [] : heardLinesOf(inboxItem, preview)
@@ -272,6 +275,7 @@ export default function ScriptEditPage() {
         cards: scriptCardsOf(shots),
         cardAudio: cardAudioToSave(),
         opening: openingToSave(),
+        question: questionToSave(),
         ...(inboxItem?.translationOnly && japanese?.length ? { translationOnly: true } : {}),
       })
       if (!inboxItem) clearDraft()
@@ -336,6 +340,10 @@ export default function ScriptEditPage() {
   /** Both on is what a script without the setting means, so only an off is kept. */
   function openingToSave(): ScriptOpening | undefined {
     return openingToKeep({ text: openingText, ja: openingJa, phrase: openingPhrase }) ?? undefined
+  }
+
+  function questionToSave(): ScriptQuestion | undefined {
+    return questionToKeep({ text: questionText, translation: questionTranslation }) ?? undefined
   }
 
   function cardAudioToSave(): CardAudio | undefined {
@@ -597,6 +605,27 @@ export default function ScriptEditPage() {
             maxLength={OPENING_PHRASE_MAX_LENGTH}
             value={openingPhrase}
             onChange={e => setOpeningPhrase(e.target.value)}
+          />
+        )}
+
+        <label className={styles.label} htmlFor="script-question">質問カード（任意。コメント風の吹き出しを動画のあいだずっと上に出します。あると冒頭カードと状況のラベルは出ません）</label>
+        <textarea
+          id="script-question"
+          className={`${styles.textarea} ${styles.captionTextarea}`}
+          placeholder="例: is it true japanese ppl never say no?? like ever 😭"
+          maxLength={QUESTION_TEXT_MAX_LENGTH}
+          value={questionText}
+          onChange={e => setQuestionText(e.target.value)}
+        />
+        {questionText.trim() && (
+          <input
+            aria-label="質問カードの訳"
+            className={styles.titleInput}
+            type="text"
+            placeholder="訳（任意。吹き出しの外に小さく出ます）"
+            maxLength={QUESTION_TRANSLATION_MAX_LENGTH}
+            value={questionTranslation}
+            onChange={e => setQuestionTranslation(e.target.value)}
           />
         )}
 

@@ -10,6 +10,7 @@ import type { CueImage } from './lineImages'
 import type { CueSpeaker } from './speakers'
 import type { CueScene } from './sceneLabel'
 import type { OpeningCardPlan } from './openingCard'
+import type { QuestionCardPlan } from './questionCard'
 import { LETTERBOX, openingEnd, openingLookFor, type OpeningLook } from './openingLook'
 import type { CinemaLook } from '../../shared/cinemaLook'
 
@@ -30,8 +31,10 @@ export type StyledCue = SubtitleCue & { variant: CueVariant }
 export function subtitlePositionOf(
   cue: StyledCue,
   position: SubtitlePosition,
-  hook: Pick<HookOptions, 'position' | 'lineImages' | 'scene'>,
+  hook: Pick<HookOptions, 'position' | 'lineImages' | 'scene' | 'question'>,
 ): SubtitlePosition {
+  // The 質問カード is up top the whole video: every line goes on the chest.
+  if (hook.question) return SUBTITLE_POSITION_BOTTOM
   // The 状況のラベル takes line 1's image's place, so line 1 goes on the chest as with one.
   if (hook.lineImages?.some(image => image.cueId === cue.id) || hook.scene?.cueId === cue.id) return SUBTITLE_POSITION_BOTTOM
   return cue.variant === 'hook' ? hook.position : position
@@ -92,6 +95,8 @@ export interface HookOptions {
    * the burn puts it in ahead of the first shot, after the cover. Absent for none.
    */
   openingCard?: OpeningCardPlan
+  /** 質問カード, up top for the whole video (see withQuestion); absent for none. */
+  question?: QuestionCardPlan
   /** 今日のフレーズ (the 冒頭カード's): painted pink in the user's own English lines wherever it's said (not 相手のセリフ); absent for none. */
   phrase?: string
 }

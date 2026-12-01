@@ -46,6 +46,7 @@ import type { FairyAppearance } from '../utils/fairyPlan'
 import { useObjectUrl } from '../hooks/useObjectUrl'
 import { CREDIT_FONT, CREDIT_FONT_PX, LINE_IMAGE_FRAME, LINE_IMAGE_RADIUS, LINE_IMAGE_SLOT, layoutLineImage, wrapCredit, type CueImage } from '../utils/lineImages'
 import { drawSparkles } from '../utils/sparkles'
+import { QUESTION_CARD_Y, displayedCue, drawQuestionCard, layoutQuestionCard, questionPop, type QuestionCardPlan } from '../utils/questionCard'
 import styles from './SubtitleOverlayPreview.module.css'
 
 interface SubtitleOverlayPreviewProps {
@@ -292,8 +293,12 @@ export default function SubtitleOverlayPreview({
   const phrase = isSpoken ? undefined : hook?.phrase
   const layout = useMemo(
     // No emoji in any cue's text: they are drawn as stickers and fairies instead.
-    () => (cue ? layoutCue({ ...cue, en: stripStickers(cue.en) }, measure, { speaker: isSpoken, thought: isThinking, phrase }) : null),
-    [cue, measure, isSpoken, isThinking, phrase],
+    () => {
+      if (!cue) return null
+      const shown = displayedCue(cue, hook)
+      return layoutCue({ ...shown, en: stripStickers(shown.en) }, measure, { speaker: isSpoken, thought: isThinking, phrase })
+    },
+    [cue, measure, isSpoken, isThinking, phrase, hook],
   )
   // As burned: only translated cues count, and it shows over the window placeSticker gives it.
   const stickerOpening = hook?.opening ?? null
@@ -323,7 +328,7 @@ export default function SubtitleOverlayPreview({
   const speakerName = bubble ? layoutSpeakerName(cue ? speakerNameOf(hook, cue.id) : undefined, bubble, phone, measure) : null
 
   const cuePosition = cue && layout
-    ? safeSubtitlePosition(subtitlePositionOf(cue, position, { position: hook?.position ?? position, lineImages: hook?.lineImages, scene: hook?.scene }), layout.height)
+    ? safeSubtitlePosition(subtitlePositionOf(cue, position, { position: hook?.position ?? position, lineImages: hook?.lineImages, scene: hook?.scene, question: hook?.question }), layout.height)
     : null
 
   // The cue box's top on the 1920px frame, as burned (the label's place is worked out from it).
@@ -436,14 +441,55 @@ export default function SubtitleOverlayPreview({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTime, sticker, showSticker, fairies, size])
 
-  if (!cueBox && !showCanvas) return null
+  const question = hook?.question
+  if (!cueBox && !showCanvas && !question) return null
   return (
     <>
+      {question && <QuestionCardBox plan={question} measure={measure} sinceStart={firstShotDuration !== null ? currentTime : null} />}
       {lineImage && <LineImageBox key={lineImage.cueId} image={lineImage} measure={measure} />}
       {cueBox}
       {showCanvas && <canvas ref={canvasRef} className={styles.sparkles} />}
       {stickerBox}
       {fairyBoxes}
     </>
+  )
+}
+
+/**
+ * 質問カード: drawn on a canvas the size the burn's image is, with the
+ * same drawing, at its place on the frame. It pops in over its first
+ * moments when the preview is at the video's start (`sinceStart`).
+ */
+function QuestionCardBox({ plan, measure, sinceStart }: { plan: QuestionCardPlan; measure: MeasureText; sinceStart: number | null }) {
+  const layout = useMemo(() => layoutQuestionCard(plan, measure), [plan, measure])
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas || /jsdom/.test(navigator.userAgent)) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    canvas.width = layout.width
+    canvas.height = layout.height
+    ctx.clearRect(0, 0, layout.width, layout.height)
+    drawQuestionCard(ctx, layout)
+  }, [layout])
+  const pop = sinceStart === null ? { scale: 1, opacity: 1 } : questionPop(sinceStart)
+  return (
+    <canvas
+      ref={canvasRef}
+      data-testid="subtitle-question"
+      aria-label={plan.text}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: `${(QUESTION_CARD_Y / SUBTITLE_VIDEO_HEIGHT) * 100}%`,
+        width: cqw(layout.width),
+        height: cqw(layout.height),
+        pointerEvents: 'none',
+        transformOrigin: `${cqw(layout.tip.x)} ${cqw(layout.tip.y)}`,
+        transform: pop.scale === 1 ? undefined : `scale(${pop.scale})`,
+        opacity: pop.opacity,
+      }}
+    />
   )
 }

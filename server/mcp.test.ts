@@ -88,8 +88,9 @@ describe('handleMcpRequest', () => {
     expect(result.tools[0].description).toContain('1ショット＝1行')
     expect(result.tools[0].description).toContain('*…*')
     expect(result.tools[0].description).toContain('絵文字を1つだけ')
-    expect(Object.keys(result.tools[0].inputSchema.properties)).toEqual(['title', 'script', 'caption', 'type', 'japanese', 'images', 'heard', 'heardIcon', 'heardVoice', 'heardName', 'heardCast', 'scene', 'translationOnly', 'cover', 'opening', 'cards', 'thought'])
+    expect(Object.keys(result.tools[0].inputSchema.properties)).toEqual(['title', 'script', 'caption', 'type', 'japanese', 'images', 'heard', 'heardIcon', 'heardVoice', 'heardName', 'heardCast', 'scene', 'translationOnly', 'cover', 'opening', 'question', 'cards', 'thought'])
     expect(result.tools[0].description).toContain('images には')
+    expect(result.tools[0].description).toContain('question には')
     expect(result.tools[0].description).toContain('ステッカーも妖精も一切出ません')
     expect(result.tools[0].description).toContain('クレジットが要らない画像を優先')
     expect(result.tools[1].description).toContain('request_id')
@@ -208,6 +209,14 @@ describe('handleMcpRequest', () => {
       const item = (await store.list())[0]
       expect(item.scene).toBe('a wrong number')
       expect(item).not.toHaveProperty('heardName')
+    })
+
+    it('keeps the question card, its translation only when sent', async () => {
+      await handleMcpRequest(callTool({ title: 'q1', script: 'Honestly? Kind of.', question: { text: 'is it true japanese ppl never say no?? 😭', translation: '日本人って本当にNoって言わないの？？😭' } }), deps)
+      expect((await store.list()).find(item => item.title === 'q1')!.question).toEqual({ text: 'is it true japanese ppl never say no?? 😭', translation: '日本人って本当にNoって言わないの？？😭' })
+      const res = await handleMcpRequest(callTool({ title: 'q2', script: 'A', question: { text: '英語ってどうやって話せるようになったんですか？' } }), deps)
+      expect(JSON.stringify(await res.json())).toContain('質問カードつき')
+      expect((await store.list()).find(item => item.title === 'q2')!.question).toEqual({ text: '英語ってどうやって話せるようになったんですか？' })
     })
 
     it('keeps the opening card, and its Japanese only when sent', async () => {

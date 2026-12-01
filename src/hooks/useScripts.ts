@@ -37,7 +37,7 @@ export function useScripts() {
     lineImages?: LineImage[],
     scene?: string,
     cover?: Script['cover'],
-    extras: Pick<Script, 'cards' | 'cardAudio' | 'opening' | 'translationOnly'> = {},
+    extras: Pick<Script, 'cards' | 'cardAudio' | 'opening' | 'question' | 'translationOnly'> = {},
   ): Script {
     const now = new Date().toISOString()
     const script: Script = {
@@ -54,6 +54,7 @@ export function useScripts() {
       ...(extras.cards?.length ? { cards: extras.cards } : {}),
       ...(extras.cardAudio ? { cardAudio: extras.cardAudio } : {}),
       ...(extras.opening?.text ? { opening: extras.opening } : {}),
+      ...(extras.question?.text ? { question: extras.question } : {}),
       ...(extras.translationOnly ? { translationOnly: true } : {}),
       createdAt: now,
       updatedAt: now,
@@ -67,7 +68,7 @@ export function useScripts() {
     return script
   }
 
-  function updateScript(id: string, changes: Partial<Pick<Script, 'title' | 'shots' | 'caption' | 'oneTake' | 'videoType' | 'look' | 'lineImages' | 'scene' | 'opening' | 'cards' | 'cardAudio'>>): void {
+  function updateScript(id: string, changes: Partial<Pick<Script, 'title' | 'shots' | 'caption' | 'oneTake' | 'videoType' | 'look' | 'lineImages' | 'scene' | 'opening' | 'question' | 'cards' | 'cardAudio'>>): void {
     const updated = scripts.map(s => {
       if (s.id !== id) return s
       const next: Script = { ...s, ...changes, updatedAt: new Date().toISOString() }
@@ -79,6 +80,7 @@ export function useScripts() {
       if (!next.lineImages?.length) delete next.lineImages
       if (!next.scene) delete next.scene
       if (!next.opening?.text) delete next.opening
+      if (!next.question?.text) delete next.question
       if (!next.cards?.length) delete next.cards
       if (!next.cardAudio) delete next.cardAudio
       return next

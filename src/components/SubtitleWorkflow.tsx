@@ -36,6 +36,7 @@ import type { LineImage, LineJapanese } from '../types'
 import { placeLineImages, withLineImages, type StoredLineImage } from '../utils/lineImages'
 import { withSpeakers } from '../utils/speakers'
 import { withScene } from '../utils/sceneLabel'
+import { withQuestion, type QuestionCardPlan } from '../utils/questionCard'
 import { letterboxHeight, openingActive } from '../utils/openingLook'
 import { CINEMA_LOOKS, CINEMA_LOOK_LABELS, type CinemaLook } from '../../shared/cinemaLook'
 import OpeningLookCanvas from './OpeningLookCanvas'
@@ -118,6 +119,8 @@ interface SubtitleWorkflowProps {
   cinemaLook?: CinemaLook | null
   /** 状況のラベル, over line 1; absent for none. */
   scene?: string
+  /** 質問カード, up top the whole video; absent for none. */
+  question?: QuestionCardPlan | null
   /** 英語字幕だけ: the script's translations become the only subtitle line (see translationOnlyCues). */
   translationOnly?: boolean
   /** The picker under the bars' hint; null = none (the bars alone). */
@@ -162,6 +165,7 @@ export default function SubtitleWorkflow({
   lineImages,
   cinemaLook = null,
   scene,
+  question,
   translationOnly = false,
   onCinemaLookChange,
 }: SubtitleWorkflowProps) {
@@ -202,9 +206,9 @@ export default function SubtitleWorkflow({
   const hook = useMemo(() => {
     // The speakers first: the opening keeps clear of their taller, bubbled cues.
     const spoken = withSpeakers(hookOptionsOf(oneTake ? oneTakeHookSettings(hookSettings) : hookSettings), cues, shotCueInputs)
-    const opened = withScene(withOpening(spoken, cues, position, cinemaLook), cues, scene)
+    const opened = withQuestion(withScene(withOpening(spoken, cues, position, cinemaLook), cues, scene), question)
     return lineImages ? withLineImages(opened, { ...lineImages, cues }) : opened
-  }, [hookSettings, oneTake, cues, position, cinemaLook, lineImages, shotCueInputs, scene])
+  }, [hookSettings, oneTake, cues, position, cinemaLook, lineImages, shotCueInputs, scene, question])
   const hasLineImages = Boolean(lineImages?.images.length)
   // Picked but not going to show: not on this device, or no subtitle matches its line
   // (line 1's giving its place to the 状況のラベル isn't that).

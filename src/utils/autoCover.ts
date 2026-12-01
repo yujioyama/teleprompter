@@ -9,6 +9,7 @@ import {
   type PlacedSticker,
 } from './coverImage'
 import { openVideoStills } from './videoStills'
+import type { QuestionCardPlan } from './questionCard'
 
 /**
  * The cover カバー画像を作る starts out with, made without opening it: the
@@ -21,6 +22,7 @@ export async function makeCover(
   position: number,
   sticker: PlacedSticker,
   look: CoverLook | null = null,
+  question: QuestionCardPlan | null = null,
 ): Promise<Blob> {
   const stills = await openVideoStills(video)
   const canvas = document.createElement('canvas')
@@ -30,7 +32,7 @@ export async function makeCover(
     canvas.height = COVER_HEIGHT
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Canvas 2D context unavailable')
-    drawCover(ctx, stills.canvas, stills.canvas.width, stills.canvas.height, words, position, sticker, look)
+    drawCover(ctx, stills.canvas, stills.canvas.width, stills.canvas.height, words, position, sticker, look, question)
     return await canvasToPng(canvas)
   } finally {
     stills.dispose()

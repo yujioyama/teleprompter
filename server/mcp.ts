@@ -6,7 +6,7 @@ import type { InboxStore } from './inboxStore.js'
 import type { SubtitleStore } from './subtitleStore.js'
 import type { RecordStore } from './recordStore.js'
 import { JAPANESE_SUBTITLE_RULES } from '../shared/japaneseSubtitles.js'
-import { CARD_BACKGROUNDS, CARD_JA_MAX_LENGTH, CARD_TEXT_MAX_LENGTH, DEFAULT_CARD_BACKGROUND, OPENING_JA_MAX_LENGTH, OPENING_PHRASE_MAX_LENGTH, OPENING_TEXT_MAX_LENGTH, captionWithCredits, isCardBackgroundName } from '../shared/inbox.js'
+import { CARD_BACKGROUNDS, CARD_JA_MAX_LENGTH, CARD_TEXT_MAX_LENGTH, DEFAULT_CARD_BACKGROUND, OPENING_JA_MAX_LENGTH, OPENING_PHRASE_MAX_LENGTH, OPENING_TEXT_MAX_LENGTH, QUESTION_TEXT_MAX_LENGTH, QUESTION_TRANSLATION_MAX_LENGTH, captionWithCredits, isCardBackgroundName } from '../shared/inbox.js'
 
 /** `value` as line numbers when it came as text ("[1,3]" or "1, 3"); anything else as it is. */
 function lineNumbersFromText(value: unknown): unknown {
@@ -50,6 +50,7 @@ const DESCRIPTION = [
   'heard には、会話を再現する台本で「相手のセリフ」の行番号を入れます（任意。例: 1行目と3行目が相手なら [1, 3]。script の何行目か、1から数える）。その行は、ユーザーが自分でセリフを声に出したあと黙って聞く顔を撮り、動画では聞いている顔に声だけがのります（画面の外から話しかけられている形）。heard を付けた台本は1行ずつ撮ります。相手のセリフの行は script にそのまま書き（引用符や話者名は付けない）、絵文字は入れません。語り手ひとりの台本では省略します。相手のセリフの字幕は水色の文字で吹き出しに入り、吹き出しの左上に相手のアイコン（白い丸に絵文字）が付きます。heardIcon に相手を表す絵文字を1つ入れてください。性別や役が見て分かるものにします（例: 男の人なら 👨、女の人なら 👩、子どもなら 🧒、店員なら 🧑‍🍳。性別のない 🧑 は使わない。省略すると 🗣️）。声とそろえます（low・olderMan・youngMan と電話版なら男の人、high・olderWoman・youngWoman と電話版なら女の人）。heardVoice で相手の声を選べます（ユーザーが自分の声で言ったセリフにかかる）: kid=子ども、high=高い声（女の人）、low=低い声（男の人）、fast=早回し（高く速く）、slow=スロー（低くゆっくり）、phone=電話、phoneKid=電話の子ども、phoneHigh=電話の女の人、phoneLow=電話の男の人、olderWoman=年上の女の人（母・年上の先輩など。high より少し低く、少しゆっくり落ち着いた声）、youngWoman=若い女の人（店員・美容師など。high より明るく少し速い）、olderMan=年上の男の人（上司・父・おじいちゃんなど。low より低く少しゆっくり）、youngMan=若い男の人（同僚・友達など。low ほど低くなく少し速い）、phoneOlderWoman / phoneYoungWoman / phoneOlderMan / phoneYoungMan=それぞれの電話の声、natural=そのまま（省略時）。相手が2人以上いる会話（例: 子どもとその母）では、heardCast に1人ずつ { lines: その人のセリフの行番号, icon: 絵文字, voice: 声 } を入れます（heard と heardIcon / heardVoice は省略してよく、heardCast の行が相手のセリフになります）。声は人ごとに聞き分けられるものを選んでください（例: 子ども kid、母 high。女の人が2人なら美容師 youngWoman と母 olderWoman、男の人が2人なら同僚 youngMan と上司 olderMan のように、若い・年上で分けます）。heardName には相手の役名を英語で短く入れます（任意。例: Hairdresser / Mom / Boss / Aunt Linda）。アイコンの右に小さく出て、誰のセリフかが分かります。相手が2人以上なら heardCast の各人に name で入れます。省略するとアイコンだけになります。',
   'scene には、会話の状況を表す短い英語のラベルを入れます（任意。例: "a wrong number" / "online meeting"）。1行目の字幕が出ているあいだだけ、画面上部の1行目の字幕のすぐ下に「SCENE」タグ付きのラベルで出ます（上の端はSNSの表示に隠れるため）。2〜4語程度にし、オチは書きません。無ければ省略します。opening を送るときは scene は出ません。',
   'opening には、動画の頭に出す冒頭カードを入れます（任意。例: { text: "My mom called me at 3 a.m.", ja: "母から夜中の3時に電話が来た" }）。text は英語の1文、ja はその短い日本語訳です。1行目のコマの上に半透明の暗い幕がかかり、英語が等幅の文字でタイプライターのように1文字ずつ打たれ（点滅するカーソル付き）、打ち終わると下に日本語が小さくふわっと出て、幕が下から上へ抜けて1行目が始まります。声はユーザーがカメラアプリで自分の声で録ると、その声に合わせて文字が打たれます（ここでは送れません）。カード全体で4秒以内が目安なので、text は短い1文（10語くらいまで）にし、オチは書きません。opening があるときは scene の SCENE ラベルは出ません。無ければ省略します。opening.phrase には「今日のフレーズ」として text の中にそのまま含まれる語句（例: "I\'m down"）を入れます（任意）。phrase はカードでピンクの帯に乗り、その語句が出た瞬間に上に金の TODAY\'S PHRASE タグがポンと出ます。意味は ja の日本語訳に含めます。会話の中で自分のセリフに phrase が出てくると英語字幕のその部分も自動でピンクになります。日本語字幕で対応する部分もピンクにするときは、japanese のその行の該当部分を [[…]] で囲みます（例: "うん、[[行く行く]]！"）。',
+  'question には、英語フリートーク用の「質問カード」を入れます（任意。例: { text: "is it true japanese ppl never say no?? like ever 😭", translation: "日本人って本当にNoって言わないの？？一回も？😭" }）。視聴者のコメントをスクショしたような白い吹き出しが、動画の最初から最後まで画面の上寄りに出続け、ユーザーはそれに答える形で自由に話します。吹き出しの上には「Replying to ▓▓▓\'s comment」と出て、ユーザー名と丸いアイコンはアプリが黒いマーカーで手書き風に塗りつぶします（動画ごとに少しずつ形が変わる）。なのでユーザー名やアイコンは送りません。text はコメントそのもの（英語でも日本語でもよい。小文字・絵文字・"lol"・笑 などはそのまま。1〜2行くらい）、translation はその訳（英語のコメントなら日本語、日本語のコメントなら英語）で、吹き出しの外の左下に小さく出ます。日本語のコメントの回は、カードも字幕も日本語が大きく英語が小さく出ます（英語のコメントの回は英語が大きく日本語が小さい）。最初のコマからふわっと出ます。字幕は胸のあたりに出ます。question があるときは opening（冒頭カード）と scene（SCENE ラベル）は出ません。',
   'cover には、プロフィールの一覧に出るサムネ（カバー画像）の文字を入れます（任意。例: { en: "on mute", ja: "myuuto ミュート" }）。en は大きな黄色の行、ja はその下のミント色の行（ローマ字のあとに日本語）。省略すると、script の最初の *…* と {…} から作ります。会話の台本など *…* や {…} の無い台本では、送らないとサムネが顔だけになるので、必ず入れてください。en だけ・ja だけでもかまいません。',
   'cards には、時間が飛ぶところや場面が変わるところにはさむ短いカードを入れます（任意。例: [{ afterLine: 6, text: "2 days later" }]）。afterLine は「この行のあとにはさむ」行番号（script の何行目か、1から数える。最後の行のあとには置けません）、text は短い英語です（時間: 2 days later / That night / The next morning / 3 hours later、場面: Meanwhile / Back at home / At the dentist / Later that day など）。カードは約1.8秒、撮った動画の代わりに全画面で出て、太くて縦長の、1文字ずつ傾きや大きさがバラバラなコミカルな大文字が画面の中央に出て（長ければ2行）、1文字ずつかわいく揺れます。BGMはそのまま流れ、カードの間だけ少し小さくこもった音になり、出る瞬間に短い効果音が鳴ります（声はユーザーがカメラアプリで録ると、低いナレーター声で入ります。ここでは送れません）。ja には text の短い日本語訳を入れます（例: 2日後 / その夜 / 次の朝 / その頃… / 家に戻って / 歯医者で）。英語の下に小さく1行で出ます。japanese を送るときは、各カードにも ja を入れてください。background には既定の背景の名前（grape=ぶどう色のまだら模様（省略時）、night=夜の紺のまだら模様、paper=紙っぽい無地、peach=やさしいピンクのグラデーション、mint=やさしいミントのグラデーション）か、背景にする画像そのものの https の URL（images と同じ）を入れます。カードは行ではなく行と行の間に入るものなので、heard / heardCast / thought / images の行番号はカードを数えずに書きます。時間が飛ぶところだけでなく、場所や場面が変わるところ、別の人の側に話が移るところ（Meanwhile）にも積極的に使ってください。話が場面ごとに進む台本なら1本に何枚入れてもよく（最大6枚）、つながっている会話の途中や、続けて2行ごとに入れるような使い方は避けます。',
   'thought には、口を動かさず心の中で思っている「心の声」の行番号を入れます（任意。例: [2, 5]。script の何行目か、1から数える）。その行は、撮影の前に声だけ録っておき、撮影中はその声を流しながら口を閉じて考える顔を撮ります。動画では考えている顔に、少しエコーのかかった自分の声がのります。字幕は雲形の吹き出しに入り、少し斜体の薄い色の文字になります（アイコンや役名は付きません）。心の声の行は script にそのまま書き（引用符や「（心の声）」などは付けない）、絵文字は入れません。1つの行を heard / heardCast と thought の両方に入れることはできません。',
@@ -66,7 +67,7 @@ const SUBTITLES_DESCRIPTION = [
 const RECORDS_DESCRIPTION = [
   'teleprompterアプリで「保存する」を押した完成動画の制作記録を返します（1台本につき最後の保存の1件、新しい順のJSON）。',
   'TikTokなどの動画を、hookLine（字幕の1行目。*や絵文字なし）と savedAt（保存日時。投稿はその後。予約投稿なら postAt が投稿される日時で、数日後のことがある）で突き合わせると、その動画の作り方が分かります。',
-  'effects: hookStyle/hookPosition（最初のショットのフック字幕）、zoom（最初のショットのズーム。direction=outは寄った画から始まる）、sticker（顔の横の絵文字ステッカー）、fairies（途中の妖精と最後のフィナーレ）、subtitles、bgm、voicePreset、trim（無音の余白の秒数: firstStart=最初のショットの前、start/end=各ショットの前後、lastEnd=最後のショットの後ろ、pauseShots=「間を残す」にしたショット数。nullは不明）、midZoom（中盤のズーム: 山場の行でじわっと寄り、最後の行で寄る。trueなら使った。項目が無いのは導入前の記録）、oneTake（一発撮り: 台本全体を1回で撮り、字幕を行ごとに切り替えた。trueなら一発撮り。項目が無いのは導入前の記録）、videoType（A＝2021年型、B＝表現ノート型。無いのは型なしか2026-11-02より前）、opening（冒頭の演出: letterbox＝黒帯が開く、colorPop＝1行目の語句で色づく（2026-11-03より前のType B）。atは動き始める秒、look（冒頭の色: hollywood/oldFilm/nightBlue/mono/glitch。nullは無し、項目が無いのは導入前）。openingそのものがnullなら無し、項目が無いのは導入前）、lineImages（行ごとの画像を見せた枚数。その回は sticker も fairies も出ない。項目が無いのは画像なしか導入前）、cards（挿入カード: [{ afterLine: 何行目のあとか, text: カードの文字 }]。項目が無いのはカードなしか導入前）、thought（心の声の行番号。項目が無いのは心の声なしか導入前）。',
+  'effects: hookStyle/hookPosition（最初のショットのフック字幕）、zoom（最初のショットのズーム。direction=outは寄った画から始まる）、sticker（顔の横の絵文字ステッカー）、fairies（途中の妖精と最後のフィナーレ）、subtitles、bgm、voicePreset、trim（無音の余白の秒数: firstStart=最初のショットの前、start/end=各ショットの前後、lastEnd=最後のショットの後ろ、pauseShots=「間を残す」にしたショット数。nullは不明）、midZoom（中盤のズーム: 山場の行でじわっと寄り、最後の行で寄る。trueなら使った。項目が無いのは導入前の記録）、oneTake（一発撮り: 台本全体を1回で撮り、字幕を行ごとに切り替えた。trueなら一発撮り。項目が無いのは導入前の記録）、videoType（A＝2021年型、B＝表現ノート型。無いのは型なしか2026-11-02より前）、opening（冒頭の演出: letterbox＝黒帯が開く、colorPop＝1行目の語句で色づく（2026-11-03より前のType B）。atは動き始める秒、look（冒頭の色: hollywood/oldFilm/nightBlue/mono/glitch。nullは無し、項目が無いのは導入前）。openingそのものがnullなら無し、項目が無いのは導入前）、lineImages（行ごとの画像を見せた枚数。その回は sticker も fairies も出ない。項目が無いのは画像なしか導入前）、cards（挿入カード: [{ afterLine: 何行目のあとか, text: カードの文字 }]。項目が無いのはカードなしか導入前）、thought（心の声の行番号。項目が無いのは心の声なしか導入前）、question（質問カード: true なら英語フリートークの質問カードを使った。項目が無いのは質問カードなしか導入前）。',
 ].join('\n')
 
 // The app's request id ends in its English line count (e.g. "1x9kq2c-6").
@@ -174,6 +175,13 @@ function buildServer({ inbox, subtitles, records }: McpDeps): McpServer {
           })
           .optional()
           .describe('冒頭カード: 1行目のコマに暗い幕をかけ、英語の1文をタイプライターで打つ。あると scene は出ない'),
+        question: z
+          .object({
+            text: z.string().trim().min(1).max(QUESTION_TEXT_MAX_LENGTH).describe('コメントそのもの（英語か日本語。書かれたとおり）'),
+            translation: z.string().trim().max(QUESTION_TRANSLATION_MAX_LENGTH).optional().describe('text の訳（英語なら日本語、日本語なら英語）。吹き出しの外に小さく出る'),
+          })
+          .optional()
+          .describe('質問カード: コメント風の吹き出しを動画の最初から最後まで上寄りに出す（ユーザー名とアイコンはアプリがマーカーで塗る）。あると opening と scene は出ない'),
         cards: z
           .array(
             z.object({
@@ -195,7 +203,7 @@ function buildServer({ inbox, subtitles, records }: McpDeps): McpServer {
           .describe('心の声（口を動かさない行）の行番号（script の何行目か、1から数える）'),
       },
     },
-    async ({ title, script, caption, japanese, type, images, heard, heardIcon, heardVoice, heardName, heardCast, scene, translationOnly, opening, cover, cards, thought }) => {
+    async ({ title, script, caption, japanese, type, images, heard, heardIcon, heardVoice, heardName, heardCast, scene, translationOnly, opening, question, cover, cards, thought }) => {
       const body = script.replace(/\r\n?/g, '\n')
       const lines = body.split('\n').filter(line => line.trim()).length
       if (translationOnly && !japanese) {
@@ -274,6 +282,7 @@ function buildServer({ inbox, subtitles, records }: McpDeps): McpServer {
           ...(scene ? { scene } : {}),
           ...(translationOnly ? { translationOnly: true } : {}),
           ...(opening ? { opening } : {}),
+          ...(question ? { question } : {}),
           ...(cover && (cover.en || cover.ja) ? { cover: { en: cover.en ?? '', ja: cover.ja ?? '' } } : {}),
           ...(cardList.length ? { cards: cardList } : {}),
           ...(thoughtLines.length ? { thought: thoughtLines } : {}),
@@ -284,7 +293,8 @@ function buildServer({ inbox, subtitles, records }: McpDeps): McpServer {
           (heardLines.length ? `・相手のセリフ${heardLines.length}行` : '') +
           (thoughtLines.length ? `・心の声${thoughtLines.length}行` : '') +
           (cardList.length ? `・カード${cardList.length}枚` : '') +
-          (opening ? '・冒頭カードつき' : '')
+          (opening ? '・冒頭カードつき' : '') +
+          (question ? '・質問カードつき' : '')
         return textResult(
           `『${item.title}』をteleprompterに送りました（${lines}行${withJapanese}）。${note}teleprompterのホーム画面に届いています。`,
         )

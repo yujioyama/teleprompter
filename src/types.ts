@@ -82,6 +82,14 @@ export interface ScriptOpening {
   phrase?: string
 }
 
+/** The 質問カード's words (see Script.question). */
+export interface ScriptQuestion {
+  /** The comment as written: English or Japanese. */
+  text: string
+  /** Its translation, small under the card; absent for none. */
+  translation?: string
+}
+
 export interface Script {
   id: string
   title: string
@@ -119,6 +127,11 @@ export interface Script {
    * before line 1 plays (see openingCard.ts). With one, `scene` isn't shown.
    */
   opening?: ScriptOpening
+  /**
+   * 質問カード: a comment-style card up top for the whole video, answered in
+   * free talk (see questionCard.ts). With one, `opening` and `scene` aren't shown.
+   */
+  question?: ScriptQuestion
   /** The cover's words as Claude sent them, in place of the script's `*…*` and `{…}`; absent for those. */
   cover?: CoverText
   /** 挿入カード between lines; absent for none. Ignored in a 一発撮り script, which is one shot. */

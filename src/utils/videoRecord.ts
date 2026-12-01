@@ -80,6 +80,7 @@ export function buildVideoRecord(input: {
       ...(burn?.hook.lineImages?.length ? { lineImages: burn.hook.lineImages.length } : {}),
       ...(cards.length ? { cards } : {}),
       ...(thought.length ? { thought } : {}),
+      ...(burn?.hook.question ? { question: true } : {}),
     },
   }
 }
