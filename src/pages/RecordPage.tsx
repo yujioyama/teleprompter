@@ -18,7 +18,7 @@ import { stripEmphasis } from '../utils/subtitleEmphasis'
 import { stripStickers } from '../utils/subtitleSticker'
 import { Shot } from '../types'
 import { saveCardVoice, saveOpeningVoice } from '../utils/cardVoiceStore'
-import { camShotsOf, cardAfterShot, cardsInOrder } from '../utils/insertCard'
+import { camRecordLink, cardAfterShot, cardsInOrder } from '../utils/insertCard'
 import styles from './RecordPage.module.css'
 
 const CARD_VOICE_FAILED = 'カードの声を保存できませんでした。'
@@ -77,8 +77,7 @@ export default function RecordPage() {
   // Cinematic-capture companion app (github.com/yujioyama/teleprompter-cam),
   // which is the only way to record — there is no in-browser camera anymore.
   function handleRecordInNativeApp() {
-    const payload = encodeURIComponent(JSON.stringify(camShotsOf(safeScript).slice(shotIndex)))
-    window.location.href = `teleprompter-cam://record?shots=${payload}`
+    window.location.href = camRecordLink(safeScript, safeScript.shots.slice(shotIndex))
   }
 
   async function handleImportVideos(e: React.ChangeEvent<HTMLInputElement>) {

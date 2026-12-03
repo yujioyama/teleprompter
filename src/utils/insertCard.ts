@@ -379,6 +379,20 @@ export function camShotsOf(script: Pick<Script, 'cards' | 'oneTake' | 'shots' | 
   })
 }
 
+/**
+ * The link that opens the camera app on `shots` (all of them by default).
+ * With a 質問カード it carries the question too (`question`: its text and
+ * translation), for the camera to show while filming; it draws nothing into the takes.
+ */
+export function camRecordLink(script: Pick<Script, 'cards' | 'oneTake' | 'shots' | 'opening'> & Partial<Pick<Script, 'question'>>, shots: Shot[] = script.shots): string {
+  const link = `teleprompter-cam://record?shots=${encodeURIComponent(JSON.stringify(camShotsOf(script, shots)))}`
+  const text = script.question?.text.trim()
+  if (!text) return link
+  const translation = script.question?.translation?.trim()
+  const question = translation ? { text, translation } : { text }
+  return `${link}&question=${encodeURIComponent(JSON.stringify(question))}`
+}
+
 /** The text of the card that follows `shotId`, or undefined for none. */
 export function cardAfterShot(script: Pick<Script, 'cards' | 'oneTake' | 'shots'>, shotId: string): string | undefined {
   const found = cardsInOrder(script).find(c => c.card.afterShotId === shotId)
