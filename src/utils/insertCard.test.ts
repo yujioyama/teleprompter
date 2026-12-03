@@ -5,6 +5,7 @@ import {
   TILT_MAX_DEGREES,
   TILT_MIN_DEGREES,
   TILT_SECONDS,
+  camRecordLink,
   camShotsOf,
   cardAfterShot,
   cardBackgroundOf,
@@ -220,6 +221,25 @@ describe('the camera app and the record', () => {
     expect(camShotsOf(withOpening).map(s => s.openingBefore)).toEqual(['It was late.', undefined, undefined, undefined])
     expect(camShotsOf(withOpening).slice(1).some(s => s.openingBefore)).toBe(false)
     expect(camShotsOf(script(cards)).some(s => 'openingBefore' in s)).toBe(false)
+  })
+
+  it('hands the camera app the 質問カード with the shots, from any shot on', () => {
+    const question = { text: ' is it true japanese ppl never say no?? like ever 😭 ', translation: '日本人って本当にNoって言わないの？？一回も？😭' }
+    const withQuestion = { ...script(cards), question }
+    const params = (link: string) => new URL(link).searchParams
+    const all = params(camRecordLink(withQuestion))
+    expect(JSON.parse(all.get('question')!)).toEqual({ text: 'is it true japanese ppl never say no?? like ever 😭', translation: question.translation })
+    expect(JSON.parse(all.get('shots')!)).toEqual(camShotsOf(withQuestion))
+    const later = params(camRecordLink(withQuestion, withQuestion.shots.slice(2)))
+    expect(JSON.parse(later.get('question')!).text).toBe('is it true japanese ppl never say no?? like ever 😭')
+    expect(JSON.parse(later.get('shots')!).map((s: { id: string }) => s.id)).toEqual(withQuestion.shots.slice(2).map(s => s.id))
+  })
+
+  it('leaves the question out of the link without one, or without its words', () => {
+    expect(camRecordLink(script(cards))).not.toContain('question=')
+    expect(camRecordLink({ ...script(cards), question: { text: '  ', translation: '訳だけ' } })).not.toContain('question=')
+    const noTranslation = new URL(camRecordLink({ ...script(cards), question: { text: '残業ってほんと？笑', translation: ' ' } }))
+    expect(JSON.parse(noTranslation.searchParams.get('question')!)).toEqual({ text: '残業ってほんと？笑' })
   })
 
   it('records each card by the line it follows, and the 心の声 lines', () => {
